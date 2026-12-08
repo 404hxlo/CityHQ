@@ -12,7 +12,7 @@
 //   node scripts/smoke.mjs <app folder>    an app folder that can find node_modules
 import { execFileSync, spawn } from 'node:child_process';
 import {
-  cpSync, existsSync, mkdirSync, mkdtempSync, rmdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync,
+  cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -29,7 +29,10 @@ const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
 let failures = 0;
 const ok = (text) => console.log(`ok    ${text}`);
-const fail = (text) => { failures += 1; console.log(`FAIL  ${text}`); };
+// On GitHub, each failure is also an error note on the run's summary, which anyone can read.
+const onGithub = process.env.GITHUB_ACTIONS === 'true';
+const note = (text) => { if (onGithub) console.log(`::error title=Smoke test::${String(text).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`); };
+const fail = (text) => { failures += 1; console.log(`FAIL  ${text}`); note(text); };
 const check = (passed, text, detail = '') => (passed ? ok(text) : fail(detail ? `${text} (${detail})` : text));
 
 // ---------------------------------------------------------------- what to open
@@ -131,7 +134,8 @@ async function connect(timeoutMs) {
     }
     return false;
   };
-  const click = (label) => js(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.innerText.trim().startsWith(${JSON.stringify(label)}) && !x.disabled); if (!b) return false; b.click(); return true; })()`);
+  // Waits for the button to be there (a screen can still be loading), then presses it once.
+  const click = (label, ms = 15000) => waitFor(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.innerText.trim().startsWith(${JSON.stringify(label)}) && !x.disabled); if (!b) return false; b.click(); return true; })()`, ms);
   await send('Runtime.enable');
   return {
     send, on, js, waitFor, click, errors, close: () => ws.close(), open: () => ws.readyState === WebSocket.OPEN,
@@ -170,10 +174,25 @@ function stopTree(pid) {
   try { execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* already gone */ }
 }
 
+/** The last lines CityHQ wrote: its own output, and its log file. Shown when a run goes wrong. */
+function whatTheAppSaid(output, logDir) {
+  const parts = [];
+  if (output.length) parts.push(`CityHQ's output (last lines):\n${output.slice(-25).join('\n')}`);
+  const logFile = path.join(logDir, 'control-app.log');
+  if (existsSync(logFile)) parts.push(`CityHQ's log (last lines):\n${readFileSync(logFile, 'utf8').trimEnd().split(/\r?\n/).slice(-25).join('\n')}`);
+  return parts.join('\n\n') || 'CityHQ wrote nothing.';
+}
+
 /** Opens CityHQ with these settings, runs the steps against its window, then closes it. */
 async function session(label, launch, env, scratch, steps) {
   if (!(await waitPortsFree())) throw new Error(`Port ${APP_PORT} or ${DEBUG_PORT} is in use. Close any test copy of CityHQ first.`);
+  if (!existsSync(launch.exe)) throw new Error(`${launch.exe} isn't there`);
   const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^QBC_/i.test(k) && k !== 'ELECTRON_RUN_AS_NODE'));
+  // CityHQ writes its log beside the server, or in its own folder when no server is chosen.
+  const logDir = path.join(env.QBC_ROOT || env.QBC_HOME, 'logs');
+  const output = [];
+  const keep = (chunk) => { for (const line of String(chunk).split(/\r?\n/)) if (line.trim()) output.push(line); if (output.length > 200) output.splice(0, output.length - 200); };
+  let spawnError = null;
   const child = spawn(launch.exe, [
     ...launch.args,
     `--user-data-dir=${path.join(scratch, `profile-${label}`)}`,
@@ -185,17 +204,25 @@ async function session(label, launch, env, scratch, steps) {
     env: {
       ...clean, QBC_PORT: String(APP_PORT), QBC_SECONDARY: '1', ...env,
     },
-    stdio: 'ignore',
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
+  child.on('error', (err) => { spawnError = err; });
+  child.stdout.on('data', keep);
+  child.stderr.on('data', keep);
   let page = null;
+  const before = failures;
   try {
     page = await connect(90000);
     await steps(page);
+  } catch (err) {
+    throw new Error(`${label} run: ${spawnError ? `CityHQ couldn't start (${spawnError.message})` : err.message}\n\n${whatTheAppSaid(output, logDir)}`);
   } finally {
     page?.close();
-    stopTree(child.pid);
+    if (child.pid) stopTree(child.pid);
     await waitPortsFree();
   }
+  // A check failed without the run itself going wrong: what CityHQ said may still explain it.
+  if (failures > before) note(`${label} run, after its failed checks:\n${whatTheAppSaid(output, logDir)}`);
 }
 
 // Something on screen, and it isn't the crash screen.
@@ -205,10 +232,11 @@ const PROBLEM = "location.protocol === 'file:' && document.body.innerText.includ
 
 // ---------------------------------------------------------------- the two runs
 async function welcomeRun(page) {
-  check(await page.waitFor("document.body.innerText.includes('Welcome to CityHQ')", 45000), 'no server chosen: the Welcome screen shows');
+  // The choices appear once the Welcome screen has its answer from CityHQ, a moment after its title.
+  check(await page.waitFor("document.body.innerText.includes('Welcome to CityHQ') && document.body.innerText.includes('Do you already have a FiveM server?')", 45000), 'no server chosen: the Welcome screen shows');
   for (const [choice, heading] of [['Yes, I have one', 'Which server is yours?'], ['No, make me one', 'Make a new server'], ["It's hosted", 'Connect your hosted server']]) {
-    await page.click(choice);
-    check(await page.waitFor(`document.body.innerText.includes(${JSON.stringify(heading)})`, 15000), `Welcome: "${choice}" opens "${heading}"`);
+    const pressed = await page.click(choice);
+    check(pressed && await page.waitFor(`document.body.innerText.includes(${JSON.stringify(heading)})`, 15000), `Welcome: "${choice}" opens "${heading}"`, pressed ? '' : 'the button never appeared');
     await page.click('Back');
     await page.waitFor("document.body.innerText.includes('Do you already have a FiveM server?')", 15000);
   }
