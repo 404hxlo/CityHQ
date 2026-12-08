@@ -2,7 +2,7 @@
 
 Each version's section is shown in the app before it updates, and on its GitHub release page.
 
-## Unreleased
+## 1.9.6
 
 - **No more blank windows.** CityHQ's window now always says what's going on:
   - **A screen breaks:** you see **CityHQ hit a problem**, with **Reload CityHQ** and **Report a problem**. Report a problem comes filled in with what happened, and the error goes in CityHQ's log, so the report's technical details include it.
