@@ -27,8 +27,8 @@ async function copyText(text: string) {
   }
 }
 
-function ReportDialog({ onClose }: { onClose: () => void }) {
-  const [what, setWhat] = useState('');
+function ReportDialog({ onClose, initialWhat = '' }: { onClose: () => void; initialWhat?: string }) {
+  const [what, setWhat] = useState(initialWhat);
   const [doing, setDoing] = useState('');
   const [includeDetails, setIncludeDetails] = useState(true);
   const [report, setReport] = useState<Report | null>(null);
@@ -111,13 +111,13 @@ function ReportDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** The button that opens Report a problem. */
-export function ReportButton({ label = 'Report a problem' }: { label?: string }) {
+/** The button that opens Report a problem, with "What went wrong?" already filled in when given. */
+export function ReportButton({ label = 'Report a problem', what }: { label?: string; what?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button icon={<Bug size={15} />} onClick={() => setOpen(true)}>{label}</Button>
-      {open && <ReportDialog onClose={() => setOpen(false)} />}
+      {open && <ReportDialog onClose={() => setOpen(false)} initialWhat={what} />}
     </>
   );
 }

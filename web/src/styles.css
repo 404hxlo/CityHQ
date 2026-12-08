@@ -734,6 +734,17 @@ body:has(.is-fullscreen) { overflow: hidden; }
 .welcome-needs { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--ink-soft); }
 .welcome-needs li { display: flex; gap: 7px; align-items: flex-start; }
 .welcome-needs svg { color: var(--good); flex: none; margin-top: 2px; }
+
+/* ---------- crash screen: the whole window, instead of a blank one ---------- */
+.crash-screen { min-height: 100%; display: flex; flex-direction: column; background: var(--bg); }
+.crash-body { flex: 1; display: grid; place-items: center; padding: 32px 16px 48px; }
+.crash-card { width: min(480px, 100%); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.crash-card h1 { font-size: 20px; }
+.crash-actions { justify-content: center; margin-top: 6px; }
+.crash-details { width: 100%; margin-top: 8px; }
+.crash-details summary { cursor: pointer; color: var(--ink-faint); font-size: 12.5px; }
+.crash-details summary:hover { color: var(--ink-soft); }
+.crash-details pre { margin: 10px 0 0; max-height: 240px; overflow: auto; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--panel); border: 1px solid var(--line); color: var(--ink-soft); font-family: var(--mono); font-size: 12px; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
 .setup-log { margin: 0; padding: 10px 12px; max-height: 260px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm); font-family: var(--mono); font-size: 12.5px; color: var(--ink-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
 .finish-tx { gap: 12px; }
 .finish-root { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }

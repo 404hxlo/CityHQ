@@ -15,6 +15,7 @@ import { markStarted } from '../server/updates.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const iconPath = path.join(here, '..', 'build', 'icon.png');
+const PROBLEM_PAGE = path.join(here, 'problem.html');
 const EXTERNAL = /^(https?:|fivem:)/i;
 const AUTOSTART_FLAG = '--autostart';
 
@@ -124,7 +125,24 @@ function createWindow() {
     }
   });
   win.on('closed', () => { win = null; });
-  win.loadURL(baseUrl);
+  // A page that can't load, or a screen process that stops, would otherwise leave the window blank.
+  win.webContents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
+    // -3 is a load that a newer one replaced, which is normal.
+    if (!isMainFrame || code === -3 || !String(url).startsWith(baseUrl)) return;
+    showProblem(`The page didn't load: ${description} (${code}).`);
+  });
+  win.webContents.on('render-process-gone', (_event, details) => {
+    if (details.reason === 'clean-exit') return;
+    showProblem(`The window's screen process stopped (${details.reason}, exit code ${details.exitCode}).`);
+  });
+  win.loadURL(baseUrl).catch(() => { /* did-fail-load shows what happened */ });
+}
+
+/** Says what happened, with Reload CityHQ, in place of a blank window (see problem.html). */
+function showProblem(reason) {
+  if (!win || win.isDestroyed()) return;
+  logError('window', reason);
+  win.loadFile(PROBLEM_PAGE, { query: { app: baseUrl, reason } }).catch(() => {});
 }
 
 function createTray() {
@@ -254,7 +272,13 @@ if (!app.requestSingleInstanceLock()) {
     await signIn();
     createTray();
     createWindow();
-    // Opened by the updater: tell it this version works, so it keeps it.
-    win?.webContents.once('did-finish-load', markStarted);
+    // Opened by the updater: tell it this version works, so it keeps it. Only CityHQ's own page
+    // counts, not the problem page shown when it couldn't load.
+    const started = () => {
+      if (!win || !win.webContents.getURL().startsWith(baseUrl)) return;
+      win.webContents.removeListener('did-finish-load', started);
+      markStarted();
+    };
+    win?.webContents.on('did-finish-load', started);
   });
 }

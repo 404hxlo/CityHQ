@@ -654,6 +654,19 @@ function buildApp() {
   api.get('/history', handler(() => listChanges()));
   api.post('/history/:id/undo', handler((req) => undoChange(req.params.id)));
 
+  // A screen that broke and showed the crash screen. It goes into CityHQ's log, whose last lines a
+  // problem report includes. Ten a minute at most, so a screen that keeps breaking can't fill the log.
+  let screenErrors = { minute: 0, count: 0 };
+  api.post('/client-error', json, handler((req) => {
+    const minute = Math.floor(Date.now() / 60000);
+    if (screenErrors.minute !== minute) screenErrors = { minute, count: 0 };
+    if (++screenErrors.count > 10) return { logged: false };
+    const text = (value, max) => String(value ?? '').replace(/[\r\n]+/g, ' ').slice(0, max);
+    const stack = String(req.body?.stack ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 8).join('\n  ');
+    console.error(`[cityhq] A screen broke on the ${text(req.body?.page, 40) || 'home'} page: ${text(req.body?.message, 500)}\n  ${stack.slice(0, 3000)}`);
+    return { logged: true };
+  }));
+
   // Report a problem: built here with private details taken out; the person opens or copies it.
   api.post('/report', json, handler(async (req) => {
     const problems = req.body?.includeDetails ? (await currentProblems().catch(() => [])).map((p) => p.title).filter(Boolean) : [];

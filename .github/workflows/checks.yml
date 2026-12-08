@@ -27,3 +27,7 @@ jobs:
 
       # Includes the type check (npm run typecheck) before building the screens.
       - run: npm run build
+
+      # Opens the built app for real, with no server chosen and on a made-up server, and fails
+      # if any screen comes up broken or blank.
+      - run: npm run smoke

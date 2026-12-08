@@ -11,15 +11,18 @@ You need Windows 10 or 11 and Node.js 26. The tests use Node's own TypeScript su
 npm ci
 npm test
 npm run build
+npm run smoke
 ```
 
+- `npm run smoke` opens the built app for real and fails if a screen comes up broken or blank. It runs once with no server chosen (the Welcome screen), and once on a made-up server, visiting every page in Simple and in Pro. It works in a temporary folder, with ports no real server uses, so it never touches your own server. Close any test copy of CityHQ first, since it uses the test-copy port, 40126.
 - `npm run desktop` opens the app from the source.
 - `npm run package` builds the ready-made app into `release\`.
 
 ### A test copy that leaves your own server alone
 
-Every push and pull request runs the same type check, tests and build on GitHub
-(`.github/workflows/checks.yml`). Before that, try your change in a test copy that can't touch a server
+Every push and pull request runs the same type check, tests, build and smoke test on GitHub
+(`.github/workflows/checks.yml`). A release runs the smoke test again on the packaged app before
+publishing it. Before that, try your change in a test copy that can't touch a server
 you play on:
 
 ```

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>CityHQ</title>
+<!--
+  Shown by the desktop app (electron/main.js) when CityHQ's page can't load, or the window's screen
+  process stops, so the window is never left blank. The same words and look as the crash screen.
+-->
+<style>
+  html, body { height: 100%; margin: 0; background: #0b0b0d; color: #ececf0; font: 14px/1.45 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  .bar { display: flex; align-items: center; height: 40px; padding: 0 150px 0 14px; background: #08080a; border-bottom: 1px solid #222228; font-weight: 600; -webkit-app-region: drag; user-select: none; }
+  main { flex: 1; display: grid; place-items: center; padding: 32px 16px 48px; }
+  .card { width: min(480px, 100%); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+  h1 { margin: 0; font: 600 20px/1.2 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; }
+  p { margin: 0; color: #a6a6b1; }
+  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+  .btn { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 7px; border: 1px solid #30303a; background: #17171b; color: #ececf0; font-weight: 560; font-size: 13px; text-decoration: none; cursor: pointer; }
+  .btn:hover { background: #1e1e23; }
+  .btn.primary { background: #7a5ce6; border-color: #7a5ce6; color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: #8669ec; }
+  details { width: 100%; margin-top: 8px; }
+  summary { cursor: pointer; color: #7b7b86; font-size: 12.5px; }
+  pre { margin: 10px 0 0; padding: 10px 12px; border-radius: 7px; background: #121215; border: 1px solid #222228; color: #a6a6b1; font: 12px/1.5 'Cascadia Mono', Consolas, monospace; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .hint { font-size: 12.5px; color: #7b7b86; margin-top: 10px; }
+</style>
+</head>
+<body>
+  <div class="bar">CityHQ</div>
+  <main>
+    <section class="card">
+      <h1>CityHQ hit a problem</h1>
+      <p>Your server isn't affected; only this window is. Reload CityHQ to carry on.</p>
+      <div class="actions">
+        <a id="reload" class="btn primary">Reload CityHQ</a>
+        <a class="btn" href="https://github.com/404hxlo/CityHQ/issues/new?template=bug_report.yml">Report a problem</a>
+      </div>
+      <details>
+        <summary>What went wrong</summary>
+        <pre id="reason">No details.</pre>
+      </details>
+      <p class="hint">If Reload doesn't help, right-click CityHQ's tray icon, choose Quit, then open CityHQ again.</p>
+    </section>
+  </main>
+  <script>
+    const query = new URLSearchParams(location.search);
+    const app = query.get('app') || '';
+    if (query.get('reason')) document.getElementById('reason').textContent = query.get('reason');
+    // Only ever back to CityHQ's own page on this PC.
+    if (/^http:\/\/127\.0\.0\.1:\d+$/.test(app)) document.getElementById('reload').href = `${app}/`;
+  </script>
+</body>
+</html>

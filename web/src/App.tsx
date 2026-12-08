@@ -22,6 +22,7 @@ import { Players } from './pages/Players';
 import { Resources } from './pages/Resources';
 import { SettingsPage } from './pages/SettingsPage';
 import { Welcome } from './pages/Welcome';
+import { CrashCheck } from './CrashScreen';
 import { Tour } from './Tour';
 import { UpdateNotice } from './Updates';
 import {
@@ -29,7 +30,7 @@ import {
 } from './ui';
 import type { Mode } from './actions';
 
-type Page = 'home' | 'overview' | 'health' | 'city' | 'resources' | 'players' | 'files' | 'backups' | 'console' | 'settings' | 'learn' | 'move';
+type Page = 'home' | 'overview' | 'health' | 'city' | 'resources' | 'players' | 'files' | 'backups' | 'console' | 'settings' | 'learn' | 'move' | 'crash-check';
 interface NavItem { id: Page; label: string; icon: ReactNode; pro?: boolean }
 const NAV: NavItem[] = [
   { id: 'home', label: 'Home', icon: <House size={17} /> },
@@ -42,7 +43,8 @@ const NAV: NavItem[] = [
   { id: 'overview', label: 'Stats', icon: <BarChart3 size={17} /> },
   { id: 'console', label: 'Console', icon: <Terminal size={17} />, pro: true },
 ];
-const PAGES: Page[] = [...NAV.map((n) => n.id), 'settings', 'learn', 'move'];
+// crash-check isn't in the menu: it breaks on purpose, so the start-up test can see the crash screen.
+const PAGES: Page[] = [...NAV.map((n) => n.id), 'settings', 'learn', 'move', 'crash-check'];
 const isPage = (value: string): value is Page => (PAGES as string[]).includes(value);
 const pageFromHash = (): Page => {
   const hash = window.location.hash.slice(1);
@@ -266,6 +268,7 @@ function Shell({ local, onSignOut }: { local: boolean; onSignOut: () => void }) 
             {page === 'settings' && <SettingsPage online={online} onSignOut={onSignOut} />}
             {page === 'learn' && <Learn />}
             {page === 'move' && (hosted ? <Notice kind="info">This CityHQ runs a hosted server already. Moving works from a server on this PC.</Notice> : local ? <Move /> : <Notice kind="info">Moving a server is done on the PC that runs it.</Notice>)}
+            {page === 'crash-check' && <CrashCheck />}
           </div>
         )}
       </main>

@@ -12,9 +12,24 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <style>
+      /* Shown until CityHQ's screens start, which replaces it. If they never load, it says what to do
+         instead of leaving the window blank. Plain HTML and CSS, so it needs nothing else to work. */
+      html, body { background: #0b0b0d; }
+      .boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; font: 14px/1.5 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; color: #a6a6b1; background: #0b0b0d; -webkit-app-region: drag; }
+      .boot p { margin: 0; }
+      .boot-title { color: #ececf0; font-size: 15px; }
+      .boot-stuck { max-width: 440px; visibility: hidden; animation: boot-stuck 0s 20s forwards; }
+      @keyframes boot-stuck { to { visibility: visible; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status">
+        <p class="boot-title">Starting CityHQ…</p>
+        <p class="boot-stuck">This is taking longer than it should. On the PC, right-click CityHQ's tray icon, choose Quit, then open CityHQ again.</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

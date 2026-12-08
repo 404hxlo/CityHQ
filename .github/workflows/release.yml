@@ -33,6 +33,10 @@ jobs:
 
       - run: npm run package
 
+      # The packaged app itself must open on every screen before anything is published.
+      - name: Open the packaged app on every screen
+        run: node scripts/smoke.mjs release/CityHQ-win32-x64/CityHQ.exe
+
       - name: Zip the app
         shell: pwsh
         run: |

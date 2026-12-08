@@ -535,6 +535,8 @@ export const api = {
   fileDetails: (path: string) => request<FileDetails>('GET', `/api/browse/info?path=${q(path)}`),
   searchFiles: (query: string, mode: 'names' | 'text', path: string) => request<SearchResponse>('GET', `/api/browse/search?q=${q(query)}&mode=${mode}&path=${q(path)}`),
   rawUrl: (path: string, download = false) => `/api/browse/raw?path=${q(path)}${download ? '&download=1' : ''}`,
+  /** A screen that broke, for CityHQ's log (and so for the technical details of a report). */
+  clientError: (message: string, stack: string, page: string) => request<{ logged: boolean }>('POST', '/api/client-error', { message, stack, page }),
   uploadCheck: (folder: string, files: { name: string; size: number }[]) => request<UploadCheck>('POST', '/api/browse/upload-check', { folder, files }),
   addFile: (folder: string, file: File, onProgress: (fraction: number) => void) => sendWithProgress<FileChangeResult>('POST', `/api/browse/upload?folder=${q(folder)}&name=${q(file.name)}`, file, onProgress),
   replaceFile: (path: string, file: File, onProgress: (fraction: number) => void) => sendWithProgress<FileChangeResult>('PUT', `/api/browse/file?path=${q(path)}`, file, onProgress),

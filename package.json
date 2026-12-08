@@ -15,6 +15,7 @@
     "desktop": "electron .",
     "test": "node --test server/fields.test.js server/browser.test.js server/automation.test.js server/remote.test.js server/safety.test.js server/auth.test.js server/filechanges.test.js web/commands.test.ts",
     "package": "npm run build && node scripts/package.js",
+    "smoke": "node scripts/smoke.mjs",
     "icons": "electron scripts/make-icons.mjs"
   },
   "dependencies": {

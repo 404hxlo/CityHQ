@@ -2,6 +2,16 @@
 
 Each version's section is shown in the app before it updates, and on its GitHub release page.
 
+## Unreleased
+
+- **No more blank windows.** CityHQ's window now always says what's going on:
+  - **A screen breaks:** you see **CityHQ hit a problem**, with **Reload CityHQ** and **Report a problem**. Report a problem comes filled in with what happened, and the error goes in CityHQ's log, so the report's technical details include it.
+  - **The page can't load, or the window stops:** you see the same message with **Reload CityHQ**.
+  - **While CityHQ starts:** it says **Starting CityHQ…**, and if that takes too long, what to do.
+
+  Your server keeps running through all of this.
+- **Every release is opened on every screen before it's published,** with no server chosen and on a server, in Simple and in Pro. A screen that comes up broken now stops the release instead of reaching you.
+
 ## 1.9.5
 
 - **The Welcome screen shows again.** Since 1.8.0, CityHQ's window stayed blank whenever no server was chosen: after **Change server** in Settings, and on the first start of a new download. The Welcome screen now opens, and picking a server from it brings CityHQ back on that server.
