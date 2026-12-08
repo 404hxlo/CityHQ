@@ -2,6 +2,10 @@
 
 Each version's section is shown in the app before it updates, and on its GitHub release page.
 
+## Unreleased
+
+- **A tidier download.** The app no longer includes CityHQ's own tests, which it never uses. The build now stops if one ever gets in.
+
 ## 1.9.6
 
 - **No more blank windows.** CityHQ's window now always says what's going on:
