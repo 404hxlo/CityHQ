@@ -14,6 +14,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import {
   cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -36,7 +37,9 @@ const fail = (text) => { failures += 1; console.log(`FAIL  ${text}`); note(text)
 const check = (passed, text, detail = '') => (passed ? ok(text) : fail(detail ? `${text} (${detail})` : text));
 
 // ---------------------------------------------------------------- what to open
-const electronExe = () => path.join(ROOT, 'node_modules', 'electron', 'dist', 'electron.exe');
+// Asking the electron package for its program downloads it if it's missing. npm ci doesn't in this
+// Electron version, so a fresh checkout (like GitHub's) has no electron.exe until something asks.
+const electronExe = () => createRequire(import.meta.url)('electron');
 
 function launcher(arg, scratch) {
   if (arg && /\.exe$/i.test(arg)) return { exe: path.resolve(arg), args: [] };
